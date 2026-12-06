@@ -1,369 +1,286 @@
+source("Function/Plot/Plot_Heatmap.R", echo=F)
+source("Function/Phenotype/Signature_Profile.R", echo=F)
+
 ## Figure 5A
-ICI_PANCAN_nmf <- Dimensionality_Reduction_S4(
-    ICI_PANCAN_nmf, 
-    Signature_name = "CD_expr_raw", 
-    dimension = 2, 
-    method = "umap",
-    n_neighbors = 15, 
-    metric = "euclidean", 
-    spread = 0.5, 
-    min_dist = 0.5, 
-    local_connectivity = 1, 
-    bandwidth = 1, 
-    n_epochs = 500 
+Cell_cmap <- c(
+    "Epithelial" = "#fe4f79",
+    "Fibroblast" = "#9f776f",
+    "Pericyte" = "#e3ba86",
+    "Endothelial" = "#f9c8c9",
+
+    "CD8T" = "#ef8fa2",
+    "CD4T" = "#4fb3c9",
+    "NK" = "#b36fab",
+
+    "Plasma" = "#00a248",
+    "Bcell" = "#a3d768",
+
+    "DC" = "#146fab",
+    "Mast" = "#6a8ec9",
+    "Mono_Mphi" = "#1e8b9a"
 )
-Cluster_visualization_S4(
-    ICI_PANCAN_nmf, 
-    Projection_name = "CD_expr_raw_umap", Projection_method = "UMAP",
-    plot_Group = T, Group_name = "Clinical", Group_items = c("Cancer"), 
-    save = T, plotname = "Umap_raw", cmap = Pancancer_cmap, dir = "Output/Fig5A-NMF/Umap/", wh = 1, scale = 1
-)
-ICI_PANCAN_nmf <- Dimensionality_Reduction_S4(ICI_PANCAN_nmf, 
-    Signature_name = "CD_expr_std_nor", 
-    dimension = 2, 
-    method = "umap",
-    n_neighbors = 100, 
-    metric = "manhattan", 
-    spread = 1, 
-    min_dist = 0.125, 
-    local_connectivity = 10, 
-    bandwidth = 10, 
-    n_epochs = 500 
-)
-Cluster_visualization_S4(
-    ICI_PANCAN_nmf, 
-    Projection_name = "CD_expr_std_nor_umap", Projection_method = "UMAP",
-    plot_Group = T, Group_name = "Clinical", Group_items = c("Cancer"),
-    save = T, plotname = "Umap_processed", cmap = Pancancer_cmap, dir = "Output/Fig5A-NMF/Umap/", wh = 1, scale = 1
-)
-ICI_PANCAN_nmf <- Dimensionality_Reduction_S4(
-    ICI_PANCAN_nmf, 
-    Signature_name = "nmf_CD_h", 
-    dimension = 2, 
-    method = "umap",
-    n_neighbors = 100, 
-    metric = "manhattan", 
-    spread = 0.75, 
-    min_dist = 0.25, 
-    local_connectivity = 10, 
-    bandwidth = 10, 
-    n_epochs = 500 
-)
-Cluster_visualization_S4(
-    ICI_PANCAN_nmf, 
-    Projection_name = "nmf_CD_h_umap", Projection_method = "UMAP",
-    plot_Group = T, Group_name = "nmf_CD_predict", Group_items = c("CD_subtype"),
-    save = T, plotname = "Umap_cluster", cmap = Cluster_cmap, dir = "Output/Fig5A-NMF/Umap/", wh = 1, scale = 1
-)
+Major_umap <- DimPlot(object, reduction = 'umap', group.by = "CellType", label = TRUE, pt.size = 0.75) +
+    scale_color_manual(values = Cell_cmap) 
 
 ## Figure 5C
-Proportion_S4(
-    ICI_PANCAN_nmf, 
-    Group_name.x = "Clinical", Group_item.x = "Cancer",
-    Group_name.y = "nmf_CD_predict", Group_item.y = "CD_subtype", 
-    summary = T, 
-    plot = T, plot_style = "Stalk", plot_name = "Cluster_EACH_Cancer", 
-    save = T, cmap = Cluster_cmap, wh = 1, scale = 1, dir = "Output/Fig5C-Proportion/"
-)
-
-## Figure 5D
-Expression_mat <- ICI_PANCAN_nmf@Signature$nmf_CD_h[, c("ID_sample", "CD5", "CD4", "CD3", "CD2", "CD1")] %>% 
-    column_to_rownames("ID_sample") %>% 
-    as.matrix() %>% 
-    t()
-Annotation_row_df <- transpose(Score[order(-ID_sample)], keep.names = "CD", make.names = "ID_sample") %>% 
-    column_to_rownames("CD") %>% 
-    as.matrix() %>% 
-    scale() %>% 
-    t() %>% 
-    as.data.frame() %>% 
-    select(c("Pyroptosis", "Necroptosis", "Ferroptosis", "Apoptosis"))
-
-Annotation_column_df <- merge(
-    Get_group(ICI_PANCAN_nmf, "nmf_CD_predict", "CD_subtype"), 
-    Get_group(ICI_PANCAN_nmf, "Clinical", "Cancer"), 
-    by = "ID_sample", all.x = T
-)[order(CD_subtype, Cancer)] %>% column_to_rownames("ID_sample")
-Column_split <- Annotation_column_df[["CD_subtype"]]
-
-Heatmap <- Plot_Heatmap(
-    Expression_mat, 
-    Annotation_cell_color = colorRamp2(c(0.175, 0.25, 0.325), c("#618cac", "#ffffff", "#f6adb8")),
-    Annotation_column_df = Annotation_column_df,
-    Annotation_column_color = list(CD_subtype = Cluster_cmap, Cancer = Pancancer_cmap),
-    Annotation_row_df = Annotation_row_df,
-    Annotation_row_color = list(
-        Pyroptosis = colorRamp2(c(-1.5, 0, 1.5), c("#618cac", "#ffffff", "#f6adb8")),
-        Necroptosis = colorRamp2(c(-1.5, 0, 1.5), c("#618cac", "#ffffff", "#f6adb8")),
-        Ferroptosis = colorRamp2(c(-1.5, 0, 1.5), c("#618cac", "#ffffff", "#f6adb8")),
-        Apoptosis = colorRamp2(c(-1.5, 0, 1.5), c("#618cac", "#ffffff", "#f6adb8"))
-    ),
-    Column_name = F, Row_name = T,
-    Column_split = Column_split, wh = 2.25, scale = 1.5,
-    plot_name = paste0("Heatmap"), save = T, dir = paste0("Output/Fig5D-Heatmap/")
-)
-for (Cluster in paste0("Cluster_", c(1:5))) {
-    Score_cluster <- Score[Cluster, on = "CD_subtype"][, CD_subtype := NULL] %>% 
-        melt(., variable.name = "Cell_death", value.name = "ssGSEA_Score")
-    Score_cluster$Cell_death <- factor(Score_cluster$Cell_death, levels = c("Pyroptosis", "Necroptosis", "Ferroptosis", "Apoptosis"))
-    Plot <- ggplot(Score_cluster, mapping = aes_string(x = "Cell_death", y = "ssGSEA_Score", fill = "Cell_death")) + 
-        stat_boxplot(mapping = aes_string(x = "Cell_death", y = "ssGSEA_Score", fill = "Cell_death"),
-                    width = 0.5, 
-                    position = position_dodge(0.5)) +   
-        geom_boxplot(aes_string(fill = "Cell_death"),                        
-                    position = position_dodge(0.5),                
-                    width = 0.5) +
-        scale_fill_manual(values = cmap) +
-        scale_color_manual(values = cmap) +
-        stat_compare_means(aes_string(group = "Cell_death"), ref.group = ".all.", method = "wilcox.test", label = "p.signif", show.legend = F, hide.ns = T) +
-        geom_hline(yintercept = 0, linetype = "dashed", color = "gray", size = 1) +
-        theme(plot.title = element_text(hjust = 0.5)) +
-        theme_pubr() +
-        labs(color = "") +
-        theme(
-            axis.title.x = element_blank(),
-            axis.title.y = element_blank(),
-            axis.line = element_blank(),
-            legend.position = "none",
-            panel.background = element_rect(fill = adjust_transparency(Cluster_cmap[Cluster], alpha = 0.3)),
-        ) +
-        scale_y_continuous(limits = c(-4, 4), breaks = c(-2, 0, 2))   
-}
-
-## Figure 5E
-load2(SP = "240716-TCGA_NMF", path = "Output/NMF/nmf_CD_w.R")
-TCGA_W <- nmf_CD_w
-setnames(TCGA_W, paste0(names(TCGA_W), "_TCGA"))
-setnames(TCGA_W, "Gene_TCGA", "Gene")
-TCGA_W_mat <- TCGA_W %>% column_to_rownames("Gene") %>% as.matrix()
-load2(SP = "260303-ICI_NMF", path = "Output/2-NMF/nmf_CD_w.R")
-ICI_W <- nmf_CD_w
-setnames(ICI_W, paste0(names(ICI_W), "_ICI"))
-setnames(ICI_W, "Gene_ICI", "Gene")
-ICI_W_mat <- ICI_W[TCGA_W$Gene, on = "Gene"] %>% column_to_rownames("Gene") %>% as.matrix()
-Correlation <- corr.test(x = ICI_W_mat, y = TCGA_W_mat, method = "spearman", adjust = "holm", minlength = 100000000)$r
-col_fun <- colorRamp2(c(-1, 0, 1), c("#618cac", "#ffffff", "#f6adb8"))
-cell_fun <- function(j, i, x, y, width, height, fill){
-    if(i >= j) {
-        grid.circle(x = x, y = y, r = abs((Correlation[i, j])/2) * min(unit.c(width, height)), 
-            gp = gpar(fill = col_fun(Correlation[i, j]), col = NA))
-        grid.text(sprintf("%.2f", Correlation[i, j]), x, y, gp = gpar(fontsize = 15))
-    }
-}
-Correlation_Heatmap <- Heatmap(
-    Correlation, 
-    name = "Correlation", 
-    col = col_fun, na_col = "white",
-    rect_gp = gpar(type = "none"), 
-    cell_fun = cell_fun,
-    show_column_names = F,
-    show_row_names = F,
-    cluster_columns = F,
-    cluster_rows = F,
-    row_names_side = 'left',
-    border = T,
-    show_heatmap_legend = F
-)
-
-## Figure 5F
 Signature_Landscape(
-    object = ICI_PANCAN_nmf, 
-    Signature_names = c("DAMPR", "Cytokine", "CTL_CAF"),
-    Group_name = "nmf_CD_predict", Group_item = "CD_subtype", 
-    dir = "Output/Fig5F-TME/", plot_name = "Immune",
-    wh = 1.25,
+    object = SC_PANCAN, 
+    Signature_name = c("PCD_Score"),
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    test_method = "wilcox.test", 
+    dir = "Output/Fig5C_PCD_subtype/", plot_name = "Landscape",
+    wh = 0.81,
     scale = 1
 )
 
-## Figure 5G
-Proportion_S4(
-    ICI_PANCAN_nmf, 
-    Group_name.x = "nmf_CD_predict", Group_item.x = "CD_subtype",
-    Group_name.y = "Clinical", Group_item.y = "Response_binary_merge",
-    summary = F, test = "Chi", plot = T, plot_style = "Sanky", cmap = Response_binary_cmap, 
-    save = T, wh = 1, scale = 1, plot_name = "Response_binary_merge", dir = "Output/Fig5G-Response/"
+## Figure 5D
+for (item in c("Proliferation", "Stemness", "Cellular_Senescence", "EMT")) {
+    Signature_Profile_S4(
+        SC_PANCAN, 
+        Signature_name = "Tumor_pathway_sample", Signature_item = item,
+        Group_name = "PCD_Subtype", Group_item = "Subtype", 
+        plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = "Output/Fig5D_Tumor/", wh = 1
+    )
+}
+
+## Figure 5E
+SC_PANCAN@Signature$DC_marker_sample <- SC_PANCAN@Signature$DC_marker_sample[, c("ID_sample",
+    "CLEC9A", "XCR1",  # cDC1
+    "CD1C", "SIRPA", # cDC2
+    "CCR7", "CLEC4C",  # pDC
+    "IRF7", "LAMP3", # migDC
+    "TLR2", "NLRP3", "CGAS", # DAMPRs
+    "HLA_A", "HLA_B", "HLA_C" # HLA
+)]
+Signature_Landscape(
+    object = SC_PANCAN, 
+    Signature_name = c("DC_marker_sample"), 
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    test_method = "wilcox.test", 
+    dir = "Output/Fig5E_DC/", plot_name = "Marker",
+    wh = 0.35,
+    scale = 2
 )
+for (item in c("DAMPR", "AP_KEGG")) {
+    Signature_Profile_S4(
+        SC_PANCAN, 
+        Signature_name = "DC_pathway_sample", Signature_item = item,
+        Group_name = "PCD_Subtype", Group_item = "Subtype", 
+        plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = "Output/Fig5E_DC/", wh = 1
+    )
+}
+
+## Figure 5F
+SC_PANCAN@Signature$CD8T_marker_sample <- SC_PANCAN@Signature$CD8T_marker_sample[, c("ID_sample",
+    "GZMA", "GZMB", "GZMH", "GZMK", "PRF1", "GNLY", # Cytotoxicity
+    "ICOS", "TNFRSF9", # Co-stimulator
+    "PDCD1", "CTLA4", # Exhausted
+    "IFNG", "TGFB1", # Cytokine
+    "IL7R", "TCF7" # Naive
+)]
+Signature_Landscape(
+    object = SC_PANCAN, 
+    Signature_name = c("CD8T_marker_sample"), 
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    test_method = "wilcox.test", 
+    dir = "Output/Fig5F_CD8T/", plot_name = "Marker2",
+    wh = 0.35,
+    scale = 2
+)
+for (item in c("Cytotoxicity", "IFNg")) {
+    Signature_Profile_S4(
+        SC_PANCAN, 
+        Signature_name = "CD8T_pathway_sample", Signature_item = item,
+        Group_name = "PCD_Subtype", Group_item = "Subtype", 
+        plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = "Output/Fig5F_CD8T/", wh = 1
+    )
+}
+
+## Figure 5G
+SC_PANCAN@Signature$CD4T_marker_sample <- SC_PANCAN@Signature$CD4T_marker_sample[, c("ID_sample",
+    "TNF", "IL2", # Th1
+    "CXCL13", "IL21", #Tfh
+    "FOXP3", "IL2RA", # Treg
+    "ICOS", "TNFRSF9", # Co-stimulator
+    "PDCD1", "CTLA4", # Exhausted
+    "IFNG", "TGFB1", # Cytokine
+    "IL7R", "TCF7" # Naive
+)]
+Signature_Landscape(
+    object = SC_PANCAN, 
+    Signature_name = c("CD4T_marker_sample"), 
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    test_method = "wilcox.test", 
+    dir = "Output/Fig5G_CD4T/", plot_name = "Marker2",
+    wh = 0.35,
+    scale = 2
+)
+for (item in c("Th1", "IFNg")) {
+    Signature_Profile_S4(
+        SC_PANCAN, 
+        Signature_name = "CD4T_pathway_sample", Signature_item = item,
+        Group_name = "PCD_Subtype", Group_item = "Subtype", 
+        plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = "Output/Fig5G_CD4T/", wh = 1
+    )
+}
 
 ## Figure 5H
-Survival_S4(
-    ICI_PANCAN_nmf, 
-    Event = "OS", mode = "KM", 
-    Group_name = "nmf_CD_predict",
-    summary = F, plot = T, cmap = Cluster_cmap,
-    merge_plot = F, plotname = "OS", save = T, dir = "Output/Fig5H-Outcome/"
+SC_PANCAN@Signature$CAF_marker_sample <- SC_PANCAN@Signature$CAF_marker_sample[, c("ID_sample",
+    "FAP", "DCN",
+    "COL1A1", "COL1A2", 
+    "TGFB1", "TGFB2", "TGFB3", "LTBP1", "LTBP2",
+    "TGFBR1", "TGFBR2", "TGFBR3", "SMAD2", "SMAD3"
+)]
+Signature_Landscape(
+    object = SC_PANCAN, 
+    Signature_name = c("CAF_marker_sample"), 
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    test_method = "wilcox.test", 
+    dir = "Output/Fig5H_CAF/", plot_name = "Marker2",
+    wh = 0.35,
+    scale = 2
 )
-RMST_list <- list()
-for (Cluster in paste0("Cluster_", 1:5)) {
-    Group_dt <- ICI_PANCAN_nmf@Group$nmf_CD_predict[, .(
-        ID_patient, 
-        CD_subtype = fifelse(CD_subtype == Cluster, Cluster, "Others")
-    )]
-    Group_dt$CD_subtype <- factor(Group_dt$CD_subtype, levels = c("Others", Cluster))
-    Group_dt <- merge(ICI_PANCAN_nmf@Group$Clinical, Group_dt, by = "ID_patient")
-    data <- na.omit(merge(ICI_PANCAN_nmf@Clinical, Group_dt, by = "ID_patient", all = T)[, .(ID_patient, OS, OS_time, CD_subtype)])
-    fit <- rmst2(
-        time = data$OS_time,
-        status = data$OS,
-        arm = ifelse(data$CD_subtype == Cluster, 1, 0),
-        tau = 4*365
-    )
-    RMST_list[[Cluster]] <- data.table(  
-        RMST = fit$unadjusted.result[1, 1],
-        CI_Low = fit$unadjusted.result[1, 2],
-        CI_High = fit$unadjusted.result[1, 3],
-        P = fit$unadjusted.result[1, 4],
-        tau = fit$tau
+for (item in c("CAF", "TGFb")) {
+    Signature_Profile_S4(
+        SC_PANCAN, 
+        Signature_name = "CAF_pathway_sample", Signature_item = item,
+        Group_name = "PCD_Subtype", Group_item = "Subtype", 
+        plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = "Output/Fig5H_CAF/", wh = 1
     )
 }
-RMST_table <- rbindlist(RMST_list, idcol = "Cluster")
 
-## Figure 4I
-KM_list <- list()
-for (Cluster in paste0("Cluster_", 1:5)) {
-    Group_dt <- ICI_PANCAN_nmf@Group$nmf_CD_predict[, .(
-        ID_patient, ID_sample, 
-        CD_subtype = fifelse(CD_subtype == Cluster, Cluster, "Others")
-    )]
-    ICI_PANCAN_nmf <- Add_group(
-        ICI_PANCAN_nmf, 
-        from_Group_dt = T, Group_name = Cluster, Group_dt = Group_dt,
-        Factor_level_list = list(Cluster = c(Cluster, "Others"))
-    )
-    Cluster_Survival <- Survival_S4(
-        ICI_PANCAN_nmf, 
-        Event = "OS", mode = "KM", 
-        Group_name = Cluster, Group_item = "CD_subtype", 
-        summary = T, plot = T
-    )
-    KM_result <- data.table(
-        median_Cluster = Cluster_Survival[Group == Cluster]$`50_quantile`,
-        median_Others = Cluster_Survival[Group == "Others"]$`50_quantile`,
-        p_value = Cluster_Survival[1, ]$log_rank_pvalue
-    )
-    KM_result[, median_Diff := median_Cluster - median_Others]
-    KM_result[, p_signif := fcase(
-        p_value < 0.05, "*", 
-        p_value < 0.01, "**", 
-        p_value < 0.001, "***", 
-        default = ""
-    )]
-    KM_list[[Cluster]] <- KM_result
-}
-KM_data <- rbindlist(KM_list, idcol = "Group")  
-Plot_median_survival <- ggplot(KM_data) + 
-    geom_linerange(mapping = aes(x = Group, ymin = median_Others, ymax = median_Cluster, color = Group), show.legend = F, linewidth = 2) +
-    geom_text(mapping = aes(x = Group, y = median_Cluster + 1, label = round(p_value, digits = 3), color = "black"), size = 5, show.legend = F) +
-    scale_color_manual(values = Cluster_cmap) +
-    scale_y_continuous(limits = c(100, 1000)) +
-    xlab("") +
-    ylab("Median Survival (Days)") +
-    theme_bw() +
-    theme(
-        axis.line = element_blank(),
-        legend.position = "none",
-        panel.border = element_rect(colour = "black", fill = NA, size = 1),
-    ) +
-    coord_flip()
+## Figure 5I
+Monocle_time <- plot_cells(
+    cds_CD8T, color_cells_by = "pseudotime", 
+    label_groups_by_cluster = FALSE, label_cell_groups = FALSE,
+    label_branch_points = FALSE, label_roots = TRUE, label_leaves = TRUE, graph_label_size = 1.5, 
+    show_trajectory_graph = TRUE, trajectory_graph_color = "black", trajectory_graph_segment_size = 0.75,
+    cell_size = 1.25, alpha = 0.5
+) + theme(
+    axis.text.x = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.line.x = element_blank(),
+    axis.line.y = element_blank(),
+    legend.position = "none"
+)
+Monocle_time$layers[[1]]$aes_params$colour <- "white"
+metadata <- as.data.table(colData(cds_CD8T), keep.rownames = "Cell")
+metadata[, Subtype2 := fcase(
+    Subtype == "PCD-P", "PCD-P",
+    Subtype == "PCD-A", "PCD-A",
+    default = "Others"
+)]
+colData(cds_CD8T)$Subtype2 <- metadata$Subtype2
+Monocle_subtype <- plot_cells(
+    cds_CD8T, color_cells_by = "Subtype2",
+    label_groups_by_cluster = FALSE, label_cell_groups = FALSE,
+    label_branch_points = FALSE, label_roots = TRUE, label_leaves = TRUE, graph_label_size = 1.5, 
+    show_trajectory_graph = TRUE, trajectory_graph_color = "black", trajectory_graph_segment_size = 0.75,
+    cell_size = 1.25, alpha = 0.5
+) + scale_color_manual(values = c("PCD-P" = "#fdcc83", "PCD-A" = "#6292b0", "Others" = "transparent")) + theme(
+    axis.text.x = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.line.x = element_blank(),
+    axis.line.y = element_blank(),
+    legend.position = "none"
+)
+Monocle_subtype$layers[[1]]$aes_params$colour <- "white"
 
-Cox_list <- list()
-for (Cluster in paste0("Cluster_", 1:5)) {
-    Group_dt <- ICI_PANCAN_nmf@Group$nmf_CD_predict[, .(
-        ID_patient, 
-        CD_subtype = fifelse(CD_subtype == Cluster, Cluster, "Others")
-    )]
-    Group_dt$CD_subtype <- factor(Group_dt$CD_subtype, levels = c("Others", Cluster))
-    Group_dt <- merge(ICI_PANCAN_nmf@Group$Clinical, Group_dt, by = "ID_patient")
-    Cox_list[[Cluster]] <- Survival(
-        Survival_dt = ICI_PANCAN_nmf@Clinical[, .(ID_patient, OS, OS_time)], Event = "OS", mode = "multicox", 
-        Group_name = "Cluster", Group_dt = Group_dt, Group_items = c("Cancer", "CD_subtype"),
-        summary = T, plot = F, save = F
-    )["CD_subtype", on = "Type"]
-}
-Cox_table <- rbindlist(Cox_list)
-Cox_table$HR_log2 <- log2(Cox_table$HR)
-Cox_table$CI_upper_log2 <- log2(Cox_table$CI_upper)
-Cox_table$CI_lower_log2 <- log2(Cox_table$CI_lower)
-Plot_Cox <- ggplot(Cox_table[var != "Others", ]) + 
-    geom_hline(yintercept = 0, linetype = "dashed", linewidth = 1) +
-    geom_linerange(mapping = aes(x = var, ymin = CI_lower_log2, ymax = CI_upper_log2, color = var), show.legend = F, linewidth = 1) +
-    geom_point(mapping = aes(x = var, y = HR_log2, color = var), size = 5, show.legend = F) +
-    geom_text(mapping = aes(x = var, y = HR_log2, label = round(p_value, digits = 3), color = "black"), size = 5, show.legend = F) +
-    scale_color_manual(values = Cluster_cmap) +
-    scale_y_continuous(limits = c(-1.22, 1.22)) +
-    xlab("") +
-    ylab("Log2(Harzard ratio)") +
-    theme_bw() +
-    theme(
-        axis.title.y = element_blank(),
-        axis.text.y = element_blank(),
-        axis.ticks.y = element_blank(),
-        axis.line = element_blank(),
-        legend.position = "none",
-        panel.border = element_rect(colour = "black", fill = NA, size = 1),
-    ) +
-    coord_flip()
+Signature_Profile_S4(
+    SC_PANCAN, 
+    Signature_name = "CD8T_pathway_sample", Signature_item = "Naive",
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = dir, wh = 1
+)
 
-Chisq_outcome <- list()
-for (Cluster in paste0("Cluster_", 1:5)) {
-    Group_dt <- ICI_PANCAN_nmf@Group$nmf_CD_predict[, .(
-        ID_sample, ID_patient,
-        CD_subtype = fifelse(CD_subtype == Cluster, Cluster, "Others")
-    )]
-    ICI_PANCAN_nmf <- Add_group(
-        ICI_PANCAN_nmf, 
-        from_Group_dt = T, Group_name = Cluster, Group_dt = Group_dt,
-        Factor_level_list = list(Cluster = c(Cluster, "Others"))
-    )
-    Proportion_S4(
-        ICI_PANCAN_nmf, 
-        Group_name.x = Cluster, Group_item.x = "CD_subtype",
-        Group_name.y = "Clinical", Group_item.y = "Response_binary_merge",
-        summary = F, plot = T, plot_style = "Sanky", cmap = Response_binary_cmap, 
-        save = T, wh = 2, scale = 0.5, plot_name = Cluster, dir = "Output/Fig5I-Median/"
-    )
-    table <- dcast(na.omit(merge(
-        ICI_PANCAN_nmf@Group[[Cluster]][, .(ID_patient, CD_subtype)],
-        ICI_PANCAN_nmf@Group$Clinical[, .(ID_patient, Response_binary_merge)], 
-        by = "ID_patient"
-    ))[, .N, by = c("CD_subtype", "Response_binary_merge")], CD_subtype~Response_binary_merge, value.var = "N")[order(CD_subtype)] %>% 
-    column_to_rownames("CD_subtype") %>% as.matrix()
-    result <- chisq.test(table)
-    Chisq_outcome[[Cluster]] <- data.table(Statistics = result$statistic, p.value = result$p.value)
-}
-Chisq_outcome <- rbindlist(Chisq_outcome, idcol = "Cluster")
+Pseudotime <- merge(
+    as.data.table(colData(cds_CD8T), keep.rownames = "Cell")[, .(Cell, ID_sample)],
+    as.data.table(pseudotime(cds_CD8T), 
+    keep.rownames = "Cell"
+)[, .(Cell = V1, Pseudotime = V2)], by = "Cell", all.x = T)[, Cell := NULL][, lapply(.SD, median, na.rm = TRUE), by = "ID_sample"]
+Pseudotime[sapply(Pseudotime, is.infinite)] <- NA
+Pseudotime$Pseudotime_scaled <- scale(Pseudotime$Pseudotime)
+Pseudotime <- merge(Pseudotime, PCD_Subtype, by = "ID_sample", all.x = T)[order(Subtype)]
+setcolorder(Pseudotime, c("ID_sample", "Subtype"))
+save2(data = Pseudotime, dir = dir, mode = "w", format = "tsv")
+Signature_Profile(
+    Signature_dt = Pseudotime, Signature_name = "Pseudotime", Signature_item = "Pseudotime_scaled",
+    Group_dt = PCD_Subtype, Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = "Subtype_Pseudotime", dir = dir, wh = 1
+)
 
 ## Figure 5J
-DAMPR <- ICI_PANCAN_nmf@Signature$DAMPR[Group_dt$ID_sample, on = "ID_sample"][, .(ID_sample, Receptor)]
-Signature_Profile(
-    Signature_dt = DAMPR, 
-    Group_dt = Group_dt, Group_item = "Collect_time", paired = T,
-    plot = T, save = T, cmap = c("Pre" = "#057d96", "Post" = "#9e0000"), 
-    plot_style = "boxplot_merge", plot_name = "DAMPR", wh = 1, dir = "Output/Fig5J-PrePos/"
+Monocle_time <- plot_cells(
+    cds_CD4T, color_cells_by = "pseudotime", 
+    label_groups_by_cluster = FALSE, label_cell_groups = FALSE,
+    label_branch_points = FALSE, label_roots = TRUE, label_leaves = TRUE, graph_label_size = 1.5, 
+    show_trajectory_graph = TRUE, trajectory_graph_color = "black", trajectory_graph_segment_size = 0.75,
+    cell_size = 1.25, alpha = 0.5
+) + theme(
+    axis.text.x = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.line.x = element_blank(),
+    axis.line.y = element_blank(),
+    legend.position = "none"
+)
+Monocle_time$layers[[1]]$aes_params$colour <- "white"
+metadata <- as.data.table(colData(cds_CD4T), keep.rownames = "Cell")
+metadata[, Subtype2 := fcase(
+    Subtype == "PCD-P", "PCD-P",
+    Subtype == "PCD-A", "PCD-A",
+    default = "Others"
+)]
+colData(cds_CD4T)$Subtype2 <- metadata$Subtype2
+Monocle_subtype <- plot_cells(
+    cds_CD4T, color_cells_by = "Subtype2",
+    label_groups_by_cluster = FALSE, label_cell_groups = FALSE,
+    label_branch_points = FALSE, label_roots = TRUE, label_leaves = TRUE, graph_label_size = 1.5, 
+    show_trajectory_graph = TRUE, trajectory_graph_color = "black", trajectory_graph_segment_size = 0.75,
+    cell_size = 1.25, alpha = 0.5
+) + scale_color_manual(values = c("PCD-P" = "#fdcc83", "PCD-A" = "#6292b0", "Others" = "transparent")) + theme(
+    axis.text.x = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.line.x = element_blank(),
+    axis.line.y = element_blank(),
+    legend.position = "none"
+)
+Monocle_subtype$layers[[1]]$aes_params$colour <- "white"
+
+Signature_Profile_S4(
+    SC_PANCAN, 
+    Signature_name = "CD4T_pathway_sample", Signature_item = "Naive",
+    Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = item, dir = dir, wh = 1
 )
 
-## Figure 5K
-Score <- Score[Group_dt$ID_sample, on = "ID_sample"][, .(ID_sample, Pyroptosis, Necroptosis, Ferroptosis, Apoptosis)]
+Pseudotime <- merge(
+    as.data.table(colData(cds_CD4T), keep.rownames = "Cell")[, .(Cell, ID_sample)],
+    as.data.table(pseudotime(cds_CD4T), 
+    keep.rownames = "Cell"
+)[, .(Cell = V1, Pseudotime = V2)], by = "Cell", all.x = T)[, Cell := NULL][, lapply(.SD, median, na.rm = TRUE), by = "ID_sample"]
+Pseudotime[sapply(Pseudotime, is.infinite)] <- NA
+Pseudotime$Pseudotime_scaled <- scale(Pseudotime$Pseudotime)
+Pseudotime <- merge(Pseudotime, PCD_Subtype, by = "ID_sample", all.x = T)[order(Subtype)]
+setcolorder(Pseudotime, c("ID_sample", "Subtype"))
+save2(data = Pseudotime, dir = dir, mode = "w", format = "tsv")
 Signature_Profile(
-    Signature_dt = Score, 
-    Group_dt = Group_dt, Group_item = "Collect_time", paired = T,
-    plot = T, save = T, cmap = c("Pre" = "#057d96", "Post" = "#9e0000"), 
-    plot_style = "boxplot_merge", plot_name = "PCD_Score", wh = 1, dir = "Output/Fig5K-PrePost/"
+    Signature_dt = Pseudotime, Signature_name = "Pseudotime", Signature_item = "Pseudotime_scaled",
+    Group_dt = PCD_Subtype, Group_name = "PCD_Subtype", Group_item = "Subtype", 
+    plot = T, cmap = Cluster_cmap, save = T, plot_style = "violin_split", plot_name = "Subtype_Pseudotime", dir = dir, wh = 1
 )
-
-## Figure 5L
-Pre_Post <- ggplot(data = data, aes_string(x = "Collect_time", stratum = "CD_subtype", alluvium = "subject", y = "N", fill = "CD_subtype")) +
-    geom_flow() +
-    geom_stratum(width = 0.25, alpha = 0.5) +
-    geom_text(aes(label = paste0(sprintf("%0.1f%%", round(data$Frequency, digits = 4)*100))), stat = "stratum", size = 3) +
-    scale_fill_manual(values = Cluster_cmap) +
-    scale_x_discrete(expand = c(0.1, 0.1)) +
-    theme_pubr()
-
-## Figure 5M
-Differential(
-    ICI_PANCAN_nmf@Signature$CD_expr_std[Group_dt$ID_sample, on = "ID_sample"][, -c("ID_patient")], 
-    Group_dt = Group_dt, Group_item = "Collect_time", Group_level = c("Pre", "Post"),
-    Genes_in_interest = 20, method = "limma", paired = T,
-    logFC = 0.2, p = 0.05,
-    summary = F, plot = T, save = T, dir = "Output/Fig5F-PrePost/"
-) 

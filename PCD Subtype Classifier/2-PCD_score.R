@@ -7,7 +7,7 @@ cmap <- setNames(
 )
 PCD_Gene <- fread("Utility/PCD_Gene.tsv")
 PCD_Expr <- fread("Data/CPTAC/PCD_Expr.tsv")
-PCD_Subtype <- fread("Output/1-Infer_PCD_subtype/Prediction.tsv")[, .(ID_sample, PCD_Subtype = `PCD Subtype`)]
+PCD_Subtype <- fread("Output/1-Predict_PCD_subtype/Prediction.tsv")[, .(ID_sample, PCD_Subtype = `PCD Subtype`)]
 
 ## Data pre-processing
 PCD_Expr <- PCD_Expr[
@@ -40,7 +40,6 @@ for (Subtype in c("PCD-P", "PCD-PN", "PCD-NF", "PCD-FA", "PCD-A")) {
         geom_boxplot(aes(fill = PCD), position = position_dodge(0.5), width = 0.5) +
         scale_fill_manual(values = cmap) +
         scale_color_manual(values = cmap) +
-        stat_compare_means(aes(group = PCD), ref.group = ".all.", method = "wilcox.test", label = "p.signif", show.legend = F, hide.ns = T) +
         geom_hline(yintercept = 0, linetype = "dashed", color = "gray", size = 1) +
         theme(plot.title = element_text(hjust = 0.5)) +
         theme_pubr() +

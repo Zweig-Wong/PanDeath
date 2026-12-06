@@ -23,7 +23,7 @@
 
 ## Introduction
 
-This repository provides an easy-to-run implementation of the pan-cancer programmed cell death (PCD) subtyping framework developed in our study.
+This repository provides an easy-to-run implementation of the programmed cell death (PCD) subtyping framework developed in our study.
 
 Through integrative pan-cancer transcriptomic analysis using non-negative matrix factorization (NMF) encompassing four canonical PCD modes—pyroptosis, necroptosis, ferroptosis, and apoptosis—we identified **five conserved PCD subtypes**:
 
@@ -100,12 +100,10 @@ Run: `3-Concordance.ipynb`
 
 ## Publication
 
-**Manuscript currently under submission.**
-
-> *⚠️ Example datasets and the trained predictive model will be released upon publication.*
+Huang Z-W, et al. Conserved programmed cell death patterns associate with subtype-specific therapeutic response across multiple cancer types. Journal of Clinical Investigation. [published online ahead of print: November 17, 2026]. https://doi.org/10.1172/JCI203289.
 
 Scripts for reproducing the figures presented in the manuscript are provided in the `Figure Scripts/` folder.
 
 ## Maintainers
 
-* **Zweig Wong** (GitHub: `Zweig-Wong`)
+* **Zi-Wei Huang** (GitHub: `Zweig-Wong`)
