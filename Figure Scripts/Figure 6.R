@@ -47,7 +47,6 @@ for (Cluster in paste0("Cluster_", c(1:5))) {
                     width = 0.5) +
         scale_fill_manual(values = cmap) +
         scale_color_manual(values = cmap) +
-        stat_compare_means(aes_string(group = "Cell_death"), ref.group = ".all.", method = "wilcox.test", label = "p.signif", show.legend = F, hide.ns = T) +
         geom_hline(yintercept = 0, linetype = "dashed", color = "gray", size = 1) +
         theme(plot.title = element_text(hjust = 0.5)) +
         theme_pubr() +
